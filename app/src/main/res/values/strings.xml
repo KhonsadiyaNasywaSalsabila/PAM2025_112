@@ -1,0 +1,118 @@
+<resources>
+    <string name="app_name">NusantaraQuest</string>
+    <string name="loading">Memuat...</string>
+    <string name="error_connection">Error koneksi: %1$s</string>
+    <string name="btn_back">Kembali</string>
+    <string name="currency_xp">%1$d XP</string>
+
+    <string name="landing_title">Nusantara Quest 🏝️</string>
+    <string name="landing_subtitle">Jelajahi keindahan Indonesia dalam genggaman.</string>
+    <string name="btn_login_account">Masuk Akun</string>
+    <string name="btn_create_account">Buat Akun Baru</string>
+
+    <string name="login_title">Login Admin / User</string>
+    <string name="register_title">Daftar Akun 📝</string>
+    <string name="register_subtitle">Bergabunglah dengan petualangan!</string>
+    <string name="label_email">Email</string>
+    <string name="label_password">Password</string>
+    <string name="label_full_name">Nama Lengkap</string>
+    <string name="label_password_min">Password (Min. 6 Karakter)</string>
+    <string name="label_confirm_password">Konfirmasi Password</string>
+    <string name="error_empty_fields">Semua kolom wajib diisi!</string>
+    <string name="error_password_match">Konfirmasi password tidak cocok!</string>
+    <string name="error_password_length">Password minimal 6 karakter!</string>
+    <string name="btn_login">Masuk</string>
+    <string name="btn_register">Daftar Sekarang</string>
+    <string name="prompt_no_account">Belum punya akun? </string>
+    <string name="prompt_has_account">Sudah punya akun? </string>
+    <string name="text_login">Login</string>
+    <string name="text_register">Daftar</string>
+    <string name="login_success">Selamat datang, %1$s!</string>
+    <string name="register_success">Registrasi Berhasil! Silakan Login.</string>
+
+    <string name="admin_form_title">Buat Quest Baru</string>
+    <string name="admin_form_subtitle">Isi detail misi di bawah ini untuk memulai petualangan baru.</string>
+    <string name="section_basic_info">Informasi Dasar</string>
+    <string name="section_location">Lokasi &amp; Navigasi</string>
+    <string name="section_thumbnail">Upload Thumbnail / Cover</string>
+
+    <string name="label_quest_title">Judul Quest</string>
+    <string name="hint_quest_title">Contoh: Menyingkap Misteri Candi Sewu</string>
+    <string name="label_category">Kategori</string>
+    <string name="label_difficulty">Tingkat Kesulitan</string>
+    <string name="label_description">Deskripsi Singkat</string>
+    <string name="hint_description">Ceritakan latar belakang misi ini...</string>
+    <string name="label_highlights">Highlights (Poin Menarik)</string>
+    <string name="hint_highlights">- Menemukan relief tersembunyi\n- Mencicipi kopi legendaris</string>
+
+    <string name="label_start_loc">Nama Lokasi Start</string>
+    <string name="hint_start_loc">Misal: Parkiran A</string>
+    <string name="label_finish_loc">Nama Lokasi Finish</string>
+    <string name="hint_finish_loc">Misal: Puncak Bukit</string>
+    <string name="label_duration">Durasi (Menit)</string>
+    <string name="label_distance">Jarak Total (KM)</string>
+    <string name="label_latitude">Latitude (Awal Map)</string>
+    <string name="label_longitude">Longitude (Awal Map)</string>
+
+    <string name="text_click_upload">Klik untuk pilih gambar</string>
+    <string name="btn_publish_quest">Terbitkan Quest</string>
+    <string name="msg_quest_published">Quest Berhasil Diterbitkan!</string>
+    <string name="error_upload_image">Wajib upload thumbnail!</string>
+
+    <string name="detail_title">Detail Misi</string>
+    <string name="admin_detail_title">Admin Panel: Detail Misi</string>
+    <string name="section_route">🗺️ Rute Perjalanan (%1$d Pos)</string>
+    <string name="section_reward">🎁 Hadiah Menanti</string>
+    <string name="text_no_stage">Belum ada stage yang tersedia.</string>
+    <string name="text_stage_hint">Petunjuk Pos #%1$d</string>
+    <string name="text_reward_type">Tipe: %1$s</string>
+    <string name="text_reward_desc">Selesaikan misi untuk membuka!</string>
+    <string name="btn_start_adventure">MULAI PETUALANGAN</string>
+    <string name="msg_start_adventure">Petualangan Dimulai! 🚀</string>
+    <string name="msg_feature_coming_soon">Fitur Segera Hadir</string>
+
+    <string name="admin_dashboard_title">Admin Dashboard 🛠️</string>
+    <string name="label_active_quests">Daftar Misi Aktif:</string>
+    <string name="format_dist_diff">%1$s km • %2$s</string> <string name="cd_refresh">Refresh Data</string>
+    <string name="cd_logout">Keluar Akun</string>
+    <string name="cd_add_quest">Tambah Quest Baru</string>
+    <string name="cd_delete">Hapus Item</string>
+    <string name="cd_quest_image">Gambar Quest</string>
+
+    <string name="title_add_stage">Tambah Stage Baru</string>
+    <string name="subtitle_add_stage">Tambahkan titik lokasi pos untuk misi ini.</string>
+    <string name="label_riddle">Petunjuk / Riddle</string>
+    <string name="hint_riddle">Contoh: Cari patung gajah di simpang lima...</string>
+    <string name="label_location_name">Nama Lokasi (Jawaban)</string>
+    <string name="label_sequence">Urutan Stage (1, 2, 3...)</string>
+    <string name="btn_save_stage">Simpan Stage</string>
+    <string name="msg_stage_added">Stage Berhasil Ditambahkan!</string>
+
+    <string name="label_sequence_locked">Urutan Stage (Auto)</string>
+    <string name="label_radius">Radius Toleransi (Meter)</string>
+    <string name="label_correct_answer">Kunci Jawaban (Opsional)</string>
+    <string name="hint_correct_answer">Contoh: ARJUNA (Kosongkan jika hanya check-in)</string>
+    <string name="hint_riddle_web">Contoh: Temukan patung yang menghadap ke selatan...</string>
+
+    <string name="msg_admin_warning">Quest ini belum memiliki Stage! User tidak bisa memainkannya.</string>
+    <string name="msg_delete_hint">Fitur Hapus ada di Dashboard</string>
+
+    <string name="label_admin_panel">Admin Panel: Detail Misi</string>
+    <string name="label_detail_mission">Detail Misi</string>
+    <string name="label_route_title">🗺️ Rute Perjalanan (%1$d Pos)</string>
+    <string name="label_no_rewards">Belum ada hadiah yang diatur.</string>
+    <string name="label_pos">Pos #%1$d</string>
+    <string name="label_radius_formatted">Radius: %1$dm</string> <string name="label_answer">🔑 Jawaban: %1$s</string>
+    <string name="label_hints">💡 Bantuan:</string>
+
+    <string name="btn_start">Mulai Petualangan</string>
+    <string name="btn_continue">Lanjutkan Petualangan</string>
+    <string name="btn_completed">Misi Selesai</string>
+    <string name="btn_info">Info</string>
+    <string name="btn_stage">Stage</string>
+    <string name="btn_reward">Hadiah</string>
+    <string name="msg_continue_map">Membuka Peta...</string>
+
+    <string name="label_no_stage">Belum ada stage yang tersedia.</string>
+    <string name="label_rewards_title">🎁 Hadiah Menanti</string>
+</resources>
