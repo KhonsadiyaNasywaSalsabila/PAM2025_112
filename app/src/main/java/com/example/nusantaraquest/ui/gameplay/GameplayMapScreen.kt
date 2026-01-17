@@ -6,10 +6,14 @@ import android.content.Context
 import android.location.Location
 import android.os.Looper
 import android.widget.Toast
+import androidx.compose.animation.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -17,26 +21,35 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.nusantaraquest.R
 import com.example.nusantaraquest.data.model.QuestStage
 import com.example.nusantaraquest.data.model.StageHint
 import com.example.nusantaraquest.ui.ViewModelFactory
+import com.example.nusantaraquest.ui.components.CulturalConfetti
+import com.example.nusantaraquest.ui.components.SonarAnimation
 import com.example.nusantaraquest.ui.gameplay.components.HintDialog
 import com.example.nusantaraquest.ui.gameplay.components.FloatingXpAnimation
 import com.google.accompanist.permissions.*
 import com.google.android.gms.location.*
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.maps.android.compose.*
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -45,26 +58,20 @@ fun GameplayMapScreen(
     questId: Int,
 ) {
     val context = LocalContext.current
-    val viewModel: GameplayViewModel = viewModel(
-        factory = ViewModelFactory.getInstance(context)
-    )
-
+    val viewModel: GameplayViewModel = viewModel(factory = ViewModelFactory.getInstance(context))
     val locationPermissionState = rememberMultiplePermissionsState(
-        permissions = listOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        )
+        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     )
 
-    // 1. Load Data
+    // Warna Tema
+    val DarkNavy = Color(0xFF1A237E)
+    val AmberGold = Color(0xFFFFC107)
+
     LaunchedEffect(Unit) {
-        if (!locationPermissionState.allPermissionsGranted) {
-            locationPermissionState.launchMultiplePermissionRequest()
-        }
+        if (!locationPermissionState.allPermissionsGranted) locationPermissionState.launchMultiplePermissionRequest()
         viewModel.loadGameplayData(questId)
     }
 
-    // State dari ViewModel
     val activeStage = viewModel.activeStage
     val isQuestFinished = viewModel.isQuestFinished
     val isLoading = viewModel.isLoading
@@ -77,16 +84,14 @@ fun GameplayMapScreen(
     val cameraPositionState = rememberCameraPositionState()
     var showRiddleDialog by remember { mutableStateOf(false) }
     var showHintListDialog by remember { mutableStateOf(false) }
+    var showConfetti by remember { mutableStateOf(false) }
     var selectedHintForPurchase by remember { mutableStateOf<StageHint?>(null) }
     var xpToAnimate by remember { mutableStateOf<Int?>(null) }
     var hasCenteredMap by remember { mutableStateOf(false) }
 
-    // Auto-Center Map
     LaunchedEffect(userLocation) {
         if (!hasCenteredMap && userLocation != null) {
-            cameraPositionState.animate(
-                CameraUpdateFactory.newLatLngZoom(LatLng(userLocation!!.latitude, userLocation!!.longitude), 17f)
-            )
+            cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(LatLng(userLocation!!.latitude, userLocation!!.longitude), 17f))
             hasCenteredMap = true
         }
     }
@@ -94,224 +99,177 @@ fun GameplayMapScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkNavy),
                 title = {
                     Column {
-                        Text(if (activeStage != null) "Stage ${activeStage.stageSeq}" else "Selesai", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        if (activeStage != null) {
-                            Text(activeStage.locationName ?: "Mencari Lokasi...", fontSize = 11.sp, color = Color.Gray)
-                        }
+                        Text(if (activeStage != null) "EKSPEDISI: POS ${activeStage.stageSeq}" else "SELESAI",
+                            color = AmberGold, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                        activeStage?.let { Text(it.locationName ?: "Mencari Jejak...", color = Color.White.copy(0.7f), fontSize = 11.sp) }
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, "Back", tint = Color.White)
                     }
                 },
                 actions = {
-                    // --- XP COUNTER DENGAN ANIMASI ---
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(end = 12.dp)) {
-                        Surface(
-                            color = Color(0xFFFFECB3),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Icon(Icons.Default.Stars, null, tint = Color(0xFFFFA000), modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("$userXp XP", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = Color(0xFF5D4037))
-                            }
-                        }
-
-                        // Efek Angka Melayang
-                        xpToAnimate?.let { amount ->
-                            FloatingXpAnimation(
-                                amount = amount,
-                                onAnimationFinished = { xpToAnimate = null }
-                            )
+                    Surface(color = Color.Black.copy(0.3f), shape = RoundedCornerShape(20.dp), modifier = Modifier.padding(end = 12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            Icon(Icons.Default.Stars, null, tint = AmberGold, modifier = Modifier.size(16.dp))
+                            Text(" $userXp", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
                         }
                     }
+                    xpToAnimate?.let { FloatingXpAnimation(amount = it, onAnimationFinished = { xpToAnimate = null }) }
                 }
             )
         }
     ) { padding ->
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-
             if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            }
-            else if (activeStage != null) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = AmberGold)
+            } else if (activeStage != null) {
                 val targetLatLng = LatLng(activeStage.latitude, activeStage.longitude)
 
-                // 1. PETA
                 GoogleMap(
                     modifier = Modifier.fillMaxSize(),
                     cameraPositionState = cameraPositionState,
-                    properties = MapProperties(isMyLocationEnabled = locationPermissionState.allPermissionsGranted),
+                    properties = MapProperties(
+                        isMyLocationEnabled = locationPermissionState.allPermissionsGranted,
+                        mapStyleOptions = MapStyleOptions.loadRawResourceStyle(context, R.raw.map1)
+                    ),
                     uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = true)
                 ) {
-                    Marker(state = MarkerState(position = targetLatLng), title = "Target Lokasi")
-                    Circle(
-                        center = targetLatLng,
-                        radius = (activeStage.radius ?: 50).toDouble(),
-                        fillColor = Color(0x334CAF50),
-                        strokeColor = Color(0xFF4CAF50),
-                        strokeWidth = 2f
-                    )
+                    // Marker Custom (Gunakan Ikon Wayang/Candi jika ada)
+                    Marker(state = MarkerState(position = targetLatLng), title = "Jejak Misteri")
                 }
 
                 if (locationPermissionState.allPermissionsGranted) {
                     LocationHandler(context) { loc -> viewModel.updateUserLocation(loc) }
                 }
 
-                // 2. CONTROL CARD
+                // RADAR SONAR OVERLAY
+                Box(modifier = Modifier.align(Alignment.TopCenter).padding(top = 20.dp)) {
+                    SonarAnimation(distance = distance)
+                }
+
+                // THE ANCIENT COMPASS CARD
                 Card(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(8.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    colors = CardDefaults.cardColors(containerColor = DarkNavy.copy(0.95f)),
+                    shape = RoundedCornerShape(24.dp),
+                    elevation = CardDefaults.cardElevation(12.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Jarak Target", fontSize = 11.sp, color = Color.Gray)
+                                Text("JARAK KE LOKASI", fontSize = 10.sp, color = AmberGold, fontWeight = FontWeight.Bold)
                                 Text(
-                                    text = if (distance > 1000) "%.1f km".format(distance/1000) else "%.0f m".format(distance),
-                                    fontWeight = FontWeight.Bold, fontSize = 20.sp,
-                                    color = if (isWithinRadius) Color(0xFF2E7D32) else Color(0xFFC62828)
+                                    text = if (distance > 1000) "%.1f km".format(distance/1000) else "%.0f meter".format(distance),
+                                    fontWeight = FontWeight.Black, fontSize = 24.sp, color = Color.White
                                 )
                             }
                             IconButton(
                                 onClick = { showHintListDialog = true },
-                                modifier = Modifier.background(Color(0xFFFFF3E0), RoundedCornerShape(12.dp))
+                                modifier = Modifier.size(50.dp).background(AmberGold, CircleShape)
                             ) {
-                                Icon(Icons.Default.Lightbulb, contentDescription = "Hint", tint = Color(0xFFEF6C00))
+                                Icon(Icons.Default.Lightbulb, "Hint", tint = DarkNavy)
                             }
                         }
 
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(16.dp))
 
                         Button(
                             onClick = { showRiddleDialog = true },
                             enabled = isWithinRadius,
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isWithinRadius) Color(0xFF2E7D32) else Color.Gray
+                                containerColor = if (isWithinRadius) AmberGold else Color.White.copy(0.1f),
+                                contentColor = if (isWithinRadius) DarkNavy else Color.Gray
                             )
                         ) {
-                            Icon(if (isWithinRadius) Icons.Default.LockOpen else Icons.Default.Lock, null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(if (isWithinRadius) "BUKA TEKA-TEKI" else "MENDEKAT KE LOKASI")
+                            Icon(if (isWithinRadius) Icons.Default.LockOpen else Icons.Default.GpsFixed, null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(if (isWithinRadius) "BUKA TEKA-TEKI" else "MENDEKAT KE RADAR", fontWeight = FontWeight.Black)
                         }
                     }
                 }
 
-                // 3. RIDDLE DIALOG
                 if (showRiddleDialog) {
                     RiddleDialog(
                         stage = activeStage,
                         onDismiss = { showRiddleDialog = false },
                         onSubmit = { answer ->
                             if (viewModel.validateAnswer(answer)) {
-                                Toast.makeText(context, "Benar! Stage selesai.", Toast.LENGTH_SHORT).show()
+                                showConfetti = true
                                 showRiddleDialog = false
                                 viewModel.advanceToNextStage()
                             } else {
-                                Toast.makeText(context, "Salah, coba lagi!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Mantra/Jawaban Salah!", Toast.LENGTH_SHORT).show()
                             }
                         }
                     )
                 }
 
-                // 4. DAFTAR HINT DIALOG
                 if (showHintListDialog) {
                     AlertDialog(
                         onDismissRequest = { showHintListDialog = false },
-                        title = { Text("Petunjuk Tersedia") },
+                        containerColor = DarkNavy,
+                        title = { Text("Mata Batin (Hint)", color = AmberGold, fontWeight = FontWeight.Bold) },
                         text = {
                             LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                                val hints = activeStage.hints ?: emptyList()
-                                if (hints.isEmpty()) {
-                                    item { Text("Tidak ada petunjuk.", color = Color.Gray) }
-                                }
-                                items(hints) { hint ->
-                                    val isOpened = revealedHints.containsKey(hint.hintId)
+                                items(activeStage.hints ?: emptyList()) { hint ->
                                     HintItemRow(
                                         hint = hint,
-                                        isOpened = isOpened,
+                                        isOpened = revealedHints.containsKey(hint.hintId),
                                         revealedText = revealedHints[hint.hintId],
                                         onUnlockClick = { selectedHintForPurchase = hint }
                                     )
                                 }
                             }
                         },
-                        confirmButton = { TextButton(onClick = { showHintListDialog = false }) { Text("Tutup") } }
+                        confirmButton = { TextButton(onClick = { showHintListDialog = false }) { Text("Tutup", color = Color.White) } }
                     )
                 }
 
-                // 5. KONFIRMASI BELI HINT
-                selectedHintForPurchase?.let { hint ->
-                    HintDialog(
-                        hint = hint,
-                        onConfirm = {
-                            viewModel.unlockHint(hint)
-                            xpToAnimate = hint.hintCost // Trigger Animasi
-                            selectedHintForPurchase = null
-                        },
-                        onDismiss = { selectedHintForPurchase = null }
-                    )
+                if (showConfetti) {
+                    CulturalConfetti()
+                    LaunchedEffect(Unit) { delay(3000); showConfetti = false }
                 }
-            }
-            else if (isQuestFinished) {
+
+                selectedHintForPurchase?.let { hint ->
+                    HintDialog(hint = hint, onConfirm = {
+                        viewModel.unlockHint(hint)
+                        xpToAnimate = -hint.hintCost
+                        selectedHintForPurchase = null
+                    }, onDismiss = { selectedHintForPurchase = null })
+                }
+            } else if (isQuestFinished) {
                 QuestFinishedScreen { navController.popBackStack() }
             }
         }
     }
 }
 
-// --- KOMPONEN LAINNYA ---
-
 @Composable
 fun HintItemRow(hint: StageHint, isOpened: Boolean, revealedText: String?, onUnlockClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = if (isOpened) Color(0xFFE8F5E9) else Color(0xFFF5F5F5))
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        colors = CardDefaults.cardColors(containerColor = if (isOpened) Color.White.copy(0.1f) else Color.Black.copy(0.2f)),
+        border = if (isOpened) null else androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(0.1f))
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             if (isOpened) {
-                Text("Isi Petunjuk:", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color(0xFF2E7D32))
-                Text(revealedText ?: "Loading...", fontSize = 14.sp)
+                Text("Petunjuk Terungkap:", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                Text(revealedText ?: "Membuka...", color = Color.White, fontSize = 14.sp)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Text("Petunjuk Terkunci", fontSize = 13.sp)
-                    Button(
-                        onClick = onUnlockClick,
-                        modifier = Modifier.height(30.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF6C00))
-                    ) {
-                        Text("Buka (-${hint.hintCost} XP)", fontSize = 10.sp)
+                    Text("Pesan Tersembunyi", color = Color.White.copy(0.6f))
+                    Button(onClick = onUnlockClick, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF6C00)), shape = RoundedCornerShape(8.dp)) {
+                        Text("${hint.hintCost} XP", fontSize = 10.sp)
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun QuestFinishedScreen(onBack: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.EmojiEvents, null, modifier = Modifier.size(100.dp), tint = Color(0xFFFFD700))
-        Text("MISI SELESAI!", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("Selamat! Anda telah menaklukkan semua tantangan.", textAlign = TextAlign.Center, color = Color.Gray)
-        Spacer(Modifier.height(32.dp))
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-            Text("KEMBALI KE BERANDA")
         }
     }
 }
@@ -319,32 +277,77 @@ fun QuestFinishedScreen(onBack: () -> Unit) {
 @Composable
 fun RiddleDialog(stage: QuestStage, onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
     var answerText by remember { mutableStateOf("") }
-    val isCheckInOnly = stage.correctAnswer.isNullOrEmpty()
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // Efek Tekstur Kertas Lontar
+        Card(
+            modifier = Modifier.padding(24.dp).fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5DC)), // Cream/Beige
+            elevation = CardDefaults.cardElevation(20.dp)
+        ) {
+            Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.HistoryEdu, null, tint = Color(0xFF5D4037), modifier = Modifier.size(40.dp))
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = stage.riddleText,
+                    color = Color(0xFF2D1B15),
+                    fontStyle = FontStyle.Italic,
+                    textAlign = TextAlign.Center,
+                    fontSize = 18.sp,
+                    lineHeight = 24.sp
+                )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Teka-teki Lokasi") },
-        text = {
-            Column {
-                Text(stage.riddleText, fontStyle = FontStyle.Italic)
-                if (!isCheckInOnly) {
-                    Spacer(Modifier.height(16.dp))
+                if (!stage.correctAnswer.isNullOrEmpty()) {
+                    Spacer(Modifier.height(24.dp))
                     OutlinedTextField(
                         value = answerText,
                         onValueChange = { answerText = it },
-                        label = { Text("Jawaban") },
-                        modifier = Modifier.fillMaxWidth()
+                        placeholder = { Text("Ketik Jawaban...") },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF5D4037),
+                            unfocusedBorderColor = Color(0xFF5D4037).copy(0.3f)
+                        )
                     )
                 }
-            }
-        },
-        confirmButton = {
-            Button(onClick = { onSubmit(answerText) }) {
-                Text(if (isCheckInOnly) "Check-In" else "Jawab")
+
+                Spacer(Modifier.height(24.dp))
+                Button(
+                    onClick = { onSubmit(answerText) },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5D4037))
+                ) {
+                    Text(if (stage.correctAnswer.isNullOrEmpty()) "CHECK-IN LOKASI" else "JAWAB RIDDLE", fontWeight = FontWeight.Bold)
+                }
+                TextButton(onClick = onDismiss) { Text("KEMBALI KE PETA", color = Color.Gray) }
             }
         }
-    )
+    }
 }
+
+@Composable
+fun QuestFinishedScreen(onBack: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF1A237E))) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(Icons.Default.EmojiEvents, null, modifier = Modifier.size(120.dp), tint = Color(0xFFFFD700))
+            Text("MISI SELESAI!", fontSize = 28.sp, fontWeight = FontWeight.Black, color = Color.White)
+            Text("Anda telah mendapatkan Stempel Paspor baru.", textAlign = TextAlign.Center, color = Color.White.copy(0.7f))
+            Spacer(Modifier.height(48.dp))
+            Button(
+                onClick = onBack,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC107))
+            ) {
+                Text("KEMBALI KE NUSANTARA", color = Color(0xFF1A237E), fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+
 
 @SuppressLint("MissingPermission")
 @Composable
